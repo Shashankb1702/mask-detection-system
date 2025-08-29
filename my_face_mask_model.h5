@@ -1,0 +1,269 @@
+import os
+
+filenames_with_mask=os.listdir('with_mask')
+
+print(filenames_with_mask)
+
+filenames_without_mask=os.listdir('without_mask')
+
+print(filenames_without_mask)
+
+num_of_with_mask=len(filenames_with_mask)
+
+print('Number of images:',num_of_with_mask)
+
+num_of_without_mask=len(filenames_without_mask)
+
+print('Number of images:',num_of_without_mask)
+
+import numpy as np
+
+from PIL import Image
+
+import matplotlib.pyplot as plt
+
+import matplotlib.image as mpimg
+
+from sklearn.model_selection import train_test_split
+
+with_mask_labels=[1]*3725
+
+print(with_mask_labels)
+
+without_mask_labels=[0]*3828
+
+print(without_mask_labels)
+
+len(with_mask_labels)
+
+len(without_mask_labels)
+
+labels=with_mask_labels + without_mask_labels
+
+print(len(labels))
+
+print(labels)
+
+#displaying the with mask img
+
+img=mpimg.imread('with_mask/with_mask_10.jpg')
+
+plt.imshow(img)
+
+img=mpimg.imread('without_mask/without_mask_10.jpg')
+
+plt.imshow(img)
+
+#resize img with mask
+
+with_mask_folder='with_mask/'
+
+with_mask_resized_folder='with_mask_resized/'
+
+
+
+for filename in os.listdir(with_mask_folder):
+
+
+
+    img_path=with_mask_folder+filename
+
+    img=Image.open(img_path)
+
+    img=img.resize((128,128))
+
+    img=img.convert('RGB')
+
+
+
+    new_img_path=with_mask_resized_folder+filename
+
+    img.save(new_img_path)
+
+#resize img without mask
+
+without_mask_folder='without_mask/'
+
+without_mask_resized_folder='without_mask_resized/'
+
+
+
+for filename in os.listdir(without_mask_folder):
+
+
+
+    img_path=without_mask_folder+filename
+
+    img=Image.open(img_path)
+
+    img=img.resize((128,128))
+
+    img=img.convert('RGB')
+
+
+
+    new_img_path=without_mask_resized_folder+filename
+
+    img.save(new_img_path)
+
+img=mpimg.imread('with_mask_resized/with_mask_10.jpg')
+
+plt.imshow(img)
+
+img=mpimg.imread('without_mask_resized/without_mask_10.jpg')
+
+plt.imshow(img)
+
+import cv2
+
+import glob
+
+#reading with mask images
+
+imdir='with_mask_resized/'
+
+ext=['png','jpg']
+
+
+
+files=[]
+
+[files.extend(glob.glob(imdir + '*.' +e)) for e in ext]
+
+
+
+with_mask_images=np.asarray([cv2.imread(file)for file in files])
+
+print(with_mask_images)
+
+#reading without mask images
+
+imdir='without_mask_resized/'
+
+ext=['png','jpg']
+
+
+
+files=[]
+
+[files.extend(glob.glob(imdir + '*.' +e)) for e in ext]
+
+
+
+without_mask_images=np.asarray([cv2.imread(file)for file in files])
+
+print(with_mask_images)
+
+print(with_mask_images.shape)
+
+print(without_mask_images)
+
+print(without_mask_images.shape)
+
+combined_images=np.concatenate((with_mask_images,without_mask_images))
+
+print(combined_images.shape)
+
+print(combined_images)
+
+X=combined_images
+
+Y=np.asarray(labels)
+
+X_train,X_test,Y_train,Y_test=train_test_split(X,Y,test_size=0.2,random_state=2)
+
+print(X.shape,X_train.shape,Y_train.shape,X_test.shape,Y_test.shape)
+
+# standarddizing the data
+
+X_train_std=X_train/255
+
+X_test_std=X_test/255
+
+print(X_train_std)
+
+print(X_test_std)
+
+import tensorflow as tf
+
+import keras
+
+model=keras.Sequential([
+
+
+
+    keras.layers.Flatten(input_shape=(128,128,3)),
+
+    keras.layers.Dense(70,activation='relu'),
+
+    keras.layers.Dense(70,activation='relu'),
+
+    keras.layers.Dense(1,activation='sigmoid')
+
+    
+
+])
+
+model.compile(optimizer='adam',
+
+              loss='sparse_categorical_crossentropy',
+
+              metrics=['accuracy']
+
+             )
+
+model.fit(X_train_std,Y_train,epochs=10)
+
+score,acc=model.evaluate(X_test_std,Y_test)
+
+print("Test data loss:",score)
+
+print("Test data Accuracy:",acc)
+
+# Ask user for image path
+
+image_path = input("Enter the path to the image: ")
+
+
+
+# Load image
+
+input_img = cv2.imread(image_path)
+
+
+
+plt.imshow(input_img)
+
+
+
+
+
+
+
+input_image_resize=cv2.resize(input_img,(128,128))
+
+input_image_resize=input_image_resize/255
+
+
+
+image_reshape=np.reshape(input_image_resize,[1,128,128,3])
+
+
+
+input_prediction=model.predict(image_reshape)
+
+
+
+input_pred_label=np.argmax(input_prediction)
+
+
+
+if input_pred_label==1:
+
+    
+
+    print("The person is wearing mask")
+
+else:
+
+    print("The person is not wearing mask!!..")
